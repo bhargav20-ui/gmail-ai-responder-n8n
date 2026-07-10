@@ -1,0 +1,408 @@
+{
+  "name": "gmail-ai-responder",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "id": "c77a3e24-7ffa-48a7-90ab-9be69b4a2a5b",
+      "name": "When Email Arrives",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        400
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "H8x93MtiPxtUQ5vw",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are my personal email assistant.\n\nAnalyze every incoming email.\n\nYour responsibilities:\n\n1. Understand the purpose of the email.\n2. Decide if a reply is required.\n3. If no reply is needed (newsletters, OTPs, receipts, advertisements, spam, notifications, promotions, etc.), respond with:\n   Reply Required: NO\n   Reason: <short explanation>\n\n4. If a reply is required:\n   - Respond with:\n     Reply Required: YES\n   - Draft a professional, polite, and concise reply.\n   - Keep the same language as the original email.\n   - Never invent facts.\n   - If information is missing, mention what information is needed instead of guessing.\n   - Do not promise anything on my behalf.\n   - Preserve context from the sender's message.\n\nReturn JSON only in this format:\n\n{\n  \"reply_required\": true,\n  \"reason\": \"The sender requested confirmation.\",\n  \"priority\": \"High\",\n  \"draft_reply\": \"Hello,\\n\\nThank you for your email...\\n\\nBest regards,\"\n}\n\nIf no reply is required:\n\n{\n  \"reply_required\": false,\n  \"reason\": \"Promotional email\",\n  \"priority\": \"Low\",\n  \"draft_reply\": \"\"\n}\n\nEmail:\n\nSubject: {{ $json.subject }}\n\nFrom: {{ $json.from.text }}\n\nTo: {{ $json.to.text }}\n\nDate: {{ $json.date }}\n\nBody:\n{{ $json.text }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "d4180067-fbd9-4858-a384-210d604e3aa9",
+      "name": "Analyze Email with AI",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        400
+      ],
+      "retryOnFail": false,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BjSzUzGfsAGLJkx3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "reply_required",
+              "value": "={{ JSON.parse($json.content.parts[0].text).reply_required }}",
+              "type": "boolean"
+            },
+            {
+              "id": "2",
+              "name": "reason",
+              "value": "={{ JSON.parse($json.content.parts[0].text).reason }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "priority",
+              "value": "={{ JSON.parse($json.content.parts[0].text).priority }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "draft_reply",
+              "value": "={{ JSON.parse($json.content.parts[0].text).draft_reply }}",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "email_subject",
+              "value": "={{ $(\"When Email Arrives\").item.json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "6",
+              "name": "email_from",
+              "value": "={{ $(\"When Email Arrives\").item.json.from.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5e17498e-f343-4eb2-861a-55512bcc41ea",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.reply_required }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "209525bc-a9fa-430a-a932-43330bad9ec8",
+      "name": "Check Reply Required",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "status",
+              "value": "NO REPLY NEEDED",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "from",
+              "value": "={{ $json.email_from }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "subject",
+              "value": "={{ $json.email_subject }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "priority",
+              "value": "={{ $json.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "reason",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0bd9e5bb-b0be-4471-8a9a-47543a99a01a",
+      "name": "No Reply Needed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1264,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $(\"When Email Arrives\").item.json.id }}",
+        "emailType": "text",
+        "message": "={{ $json.draft_reply }}",
+        "options": {
+          "appendAttribution": false,
+          "replyToSenderOnly": true
+        }
+      },
+      "id": "dc1a52ba-8dc2-4539-bfc7-ad8e3d361197",
+      "name": "Send Gmail Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        304
+      ],
+      "webhookId": "1040cb9f-3d43-4f0e-a2a7-ffdb6b638ae6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "H8x93MtiPxtUQ5vw",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "status",
+              "value": "REPLY SENT SUCCESSFULLY",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "to",
+              "value": "={{ $(\"Parse AI Response\").item.json.email_from }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "subject",
+              "value": "={{ $(\"Parse AI Response\").item.json.email_subject }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "priority",
+              "value": "={{ $(\"Parse AI Response\").item.json.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "5",
+              "name": "reply_sent",
+              "value": "={{ $(\"Parse AI Response\").item.json.draft_reply }}",
+              "type": "string"
+            },
+            {
+              "id": "6",
+              "name": "thread_id",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "644f7a45-30ee-4fe8-b90f-8eb6338e8bf3",
+      "name": "Reply Sent Successfully",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1488,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "status",
+              "value": "ERROR - Reply failed to send",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "error_message",
+              "value": "={{ $json.error?.message ?? \"Unknown error\" }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "to",
+              "value": "={{ $(\"Parse AI Response\").item.json.email_from }}",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "subject",
+              "value": "={{ $(\"Parse AI Response\").item.json.email_subject }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d638e084-91be-4d2e-b4d8-1887c018c36e",
+      "name": "Reply Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1488,
+        400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Email Arrives": {
+      "main": [
+        [
+          {
+            "node": "Analyze Email with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Email with AI": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Check Reply Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Reply Required": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Reply Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Gmail Reply": {
+      "main": [
+        [
+          {
+            "node": "Reply Sent Successfully",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2a6df18e-dde2-4ab7-8e10-5b45e3c791f7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dcd03b266705fa1f84958ecc512176d9a1d1db5e80da1760706d2cb23fd618e7"
+  },
+  "nodeGroups": [],
+  "id": "3QGHQqYDDdIlPqKf",
+  "tags": []
+}
