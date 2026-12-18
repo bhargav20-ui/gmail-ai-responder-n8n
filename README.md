@@ -1,5 +1,9 @@
 # Gmail AI Auto Responder using n8n
 
+## Safe trial
+
+Import `review-only.json` for a manual trial. It contains no saved credentials or email-send node. Connect a test inbox and model only after reviewing privacy settings. Inspect the review node using synthetic input. The original workflow below can send email.
+
 ## Problem Statement
 
 Managing and responding to emails manually can be time-consuming. This workflow automates the email response process by using Artificial Intelligence to analyze incoming Gmail messages, determine whether a reply is required, and automatically generate and send an appropriate response.
